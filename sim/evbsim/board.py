@@ -1,11 +1,11 @@
 """Board: load a hex file, press buttons, type into the terminal, feed a signal, read the display.
 
-    board = Board("firmware/build/counter.hex")
-    board.generator(1000.0)          # 1 kHz on the f/L/T input
-    board.type("F")                  # frequency, gate of 1 s
-    board.type("S")
-    board.wait_for("Pomiar zakonczony")
-    print(board.text, board.display())
+board = Board("firmware/build/counter.hex")
+board.generator(1000.0)          # 1 kHz on the f/L/T input
+board.type("F")                  # frequency, gate of 1 s
+board.type("S")
+board.wait_for("Pomiar zakonczony")
+print(board.text, board.display())
 """
 
 from __future__ import annotations
@@ -189,22 +189,19 @@ class Board:
 
     def display(self, ms: float = 8) -> str:
         """What an eye would read: runs for a moment and collects which segments every digit shows."""
-        start = len(self.events("BC"))
+        start, segments = len(self.events("BC")), self.port("C")
         self.run(ms)
-        return decode_display(self.events("BC")[max(0, start - 2) :])
+        return decode_display(self.events("BC")[start:], segments)
 
 
-def decode_display(ev: np.ndarray) -> str:
-    """Text of the four digits from events of ports B (digit select) and C (segments)."""
-    digits, segments, select = [" "] * 4, 0xFF, 0xFF
-    last = -1
+def decode_display(ev: np.ndarray, segments: int) -> str:
+    """Text of the four digits from events of ports B (digit select) and C (segments, given for the beginning)."""
+    digits = [" "] * 4
     for kind, value in zip(ev["kind"], ev["value"], strict=True):
         if kind == b"C":
             segments = int(value)
-        else:
-            select = int(value)
-        lit = [d for d in range(4) if not select >> (d + 2) & 1]
-        if len(lit) == 1 and kind == b"B":
+            continue
+        lit = [d for d in range(4) if not value >> (d + 2) & 1]
+        if len(lit) == 1:
             digits[lit[0]] = read_glyph(segments)
-            last = lit[0]
-    return "".join(digits) if last >= 0 else "    "
+    return "".join(digits)
