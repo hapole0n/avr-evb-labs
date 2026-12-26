@@ -28,7 +28,7 @@ This is project 1 in class on 17 December 2026. The terminal says `S1 - Pauza, c
 | Class versions in `coursework/` | yes, all three projects | yes, the hex files that AVR Studio built in class on 17 December |
 | New programs in `firmware/` | **no** | yes, all tests |
 
-On the board we checked the functions one by one. Measured values and the name of the loaded file were not written down. Every number below comes from the simulator.
+On the board we checked the functions one by one. Measured values and the name of the loaded file were not written down. The numbers below come from the simulator, the sizes from the compiler.
 
 ## The three programs
 
@@ -51,7 +51,7 @@ The new programs answer in the same words as the old ones, in Polish. A test pla
 | RAM of timer, recorder, counter (of 2,048 bytes) | 789, 1,222, 85 | 186, 219, 183 |
 | Flash of timer, recorder, counter (of 32,768 bytes) | 4,780, 5,944, 5,584 | 3,098, 4,206, 5,168 |
 
-`python tools/measure.py` measures all of this again and writes [results.json](results.json).
+`python tools/measure.py` measures this again and writes [results.json](results.json). Only the RAM of the class version is a fixed number there: it was read from files of AVR Studio that are not in the repository, because they contain folder names of the computer in class.
 
 ![Measured period divided by the true one, from 1 kHz to 1 MHz](docs/assets/period.png)
 
@@ -180,8 +180,8 @@ coursework/        the files from class, unchanged
 
 - The new programs have not been on the real board yet.
 - simavr notices an input edge only between two instructions. Periods scatter by up to four clock ticks there, the chip stamps them exactly.
-- Above 650 kHz a period can be wrong without a warning. For such signals use F, G or H. Inputs above 1 MHz were not tested.
-- A signal slower than 0.2 Hz can be reported as missing, because the counter waits 10 s for two edges and then gives up.
+- Above 650 kHz a period can be wrong without a warning. For such signals use F, G or H. The measurements here end at 1 MHz.
+- When a period is longer than 5 s, the counter can report that there is no signal, because it waits 10 s for two edges and then gives up.
 - The buffer of the serial port has 64 places. When more than about 60 characters are pasted at once, the rest can be lost.
 - simavr says nothing about voltages, contact bounce or a bad USB cable. The bounce in the tests is made by the test.
 - S5 sits on the signal input. When a generator is connected, do not press it.

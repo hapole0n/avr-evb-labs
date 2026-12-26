@@ -1,4 +1,4 @@
-"""Measures every number of the README on the simulated board and writes results.json (about three minutes).
+"""Measures every number of the README on the simulated board and writes results.json (three to six minutes).
 
 python tools/measure.py
 """

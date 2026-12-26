@@ -28,7 +28,7 @@ To zadanie 1 na zajęciach 17 grudnia 2026. W terminalu widać `S1 - Pauza, czas
 | Wersje z zajęć w `coursework/` | tak, wszystkie trzy zadania | tak, pliki hex zbudowane na zajęciach w AVR Studio 17 grudnia |
 | Nowe programy w `firmware/` | **nie** | tak, wszystkie testy |
 
-Na płytce sprawdzaliśmy kolejno funkcje programów. Zmierzonych wartości ani nazwy wgranego pliku nikt nie zapisał. Wszystkie liczby poniżej pochodzą z symulatora.
+Na płytce sprawdzaliśmy kolejno funkcje programów. Zmierzonych wartości ani nazwy wgranego pliku nikt nie zapisał. Liczby poniżej pochodzą z symulatora, a rozmiary z kompilatora.
 
 ## Trzy programy
 
@@ -51,7 +51,7 @@ Nowe programy odpowiadają tymi samymi słowami co stare. Test odtwarza jeden sc
 | RAM timera, rejestratora i licznika (z 2048 bajtów) | 789, 1222, 85 | 186, 219, 183 |
 | Flash timera, rejestratora i licznika (z 32 768 bajtów) | 4780, 5944, 5584 | 3098, 4206, 5168 |
 
-`python tools/measure.py` mierzy to wszystko od nowa i zapisuje [results.json](results.json).
+`python tools/measure.py` mierzy to od nowa i zapisuje [results.json](results.json). Tylko RAM wersji z zajęć jest tam wpisany na stałe: odczytano go z plików AVR Studio, których nie ma w repozytorium, bo zawierają nazwy folderów komputera z zajęć.
 
 ![Zmierzony okres podzielony przez prawdziwy, od 1 kHz do 1 MHz](docs/assets/period.png)
 
@@ -180,8 +180,8 @@ coursework/        pliki z zajęć, bez zmian
 
 - Nowe programy nie były jeszcze na prawdziwej płytce.
 - simavr zauważa zbocze dopiero między dwiema instrukcjami. Okresy różnią się tam o najwyżej cztery takty zegara, a prawdziwy układ zapisuje je dokładnie.
-- Powyżej 650 kHz okres może być błędny bez ostrzeżenia. Do takich sygnałów służą F, G i H. Sygnałów powyżej 1 MHz nie sprawdzono.
-- Przy sygnale wolniejszym niż 0,2 Hz może pojawić się komunikat o braku sygnału, bo licznik czeka na dwa zbocza tylko przez 10 s.
+- Powyżej 650 kHz okres może być błędny bez ostrzeżenia. Do takich sygnałów służą F, G i H. Pomiary kończą się tu na 1 MHz.
+- Przy okresie dłuższym niż 5 s może pojawić się komunikat o braku sygnału, bo licznik czeka na dwa zbocza tylko przez 10 s.
 - Bufor portu szeregowego ma 64 miejsca. Gdy wkleić naraz więcej niż około 60 znaków, reszta może zginąć.
 - simavr nic nie mówi o napięciach, drganiach styków ani o złym kablu USB. Drgania w testach robi sam test.
 - S5 jest na linii wejścia sygnału. Przy podłączonym generatorze nie wolno go wciskać.
