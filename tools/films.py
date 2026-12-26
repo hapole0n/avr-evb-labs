@@ -174,7 +174,7 @@ def banner() -> None:
         s.foto(Box(c.x + 1, c.y + 1, box.w, c.h - 2), picture(light, box.w, c.h - 2, 0.56, 0.37, 1.55))
         c = s.window(572, 8, 260, 240, "pins.vcd", "scope", active=False, status=["8 ms wide", "simulated ATmega32"])
         analyser(s, Box(c.x + 2, c.y + 2, c.w - 4, c.h - 4), rec, now, 8 * MS)
-        s.taskbar([("avr", "avr-evb-labs"), ("camera", "board.avi"), ("scope", "pins.vcd")], "17.12.2026", active=1)
+        s.taskbar([("avr", "avr-evb-labs"), ("camera", "board.avi"), ("scope", "pins.vcd")], "simavr", active=1)
         frames.append(s.gotowa())
     mp4(frames, "banner", 80)
     print("banner", len(frames), ostre.zapisz(frames, ASSETS / "banner.webp", 80, quality=80))

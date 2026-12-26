@@ -143,7 +143,7 @@ git clone https://github.com/hapole0n/avr-evb-labs && cd avr-evb-labs
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 make -C firmware        # trzy pliki hex i ich rozmiary
-pytest                  # trzy do czterech minut
+pytest                  # trzy do pięciu minut
 ```
 
 Własny eksperyment:
