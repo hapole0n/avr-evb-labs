@@ -504,6 +504,60 @@
    ]
   }
  },
+ "missed_edges": {
+  "class": {
+   "50000": {
+    "readings": 120,
+    "wrong": 0
+   },
+   "80000": {
+    "readings": 120,
+    "wrong": 0
+   },
+   "100000": {
+    "readings": 120,
+    "wrong": 2
+   },
+   "150000": {
+    "readings": 120,
+    "wrong": 1
+   },
+   "200000": {
+    "readings": 120,
+    "wrong": 1
+   },
+   "250000": {
+    "readings": 120,
+    "wrong": 120
+   }
+  },
+  "new": {
+   "100000": {
+    "readings": 120,
+    "wrong": 0
+   },
+   "200000": {
+    "readings": 120,
+    "wrong": 0
+   },
+   "500000": {
+    "readings": 120,
+    "wrong": 0
+   },
+   "575000": {
+    "readings": 120,
+    "wrong": 0
+   },
+   "650000": {
+    "readings": 120,
+    "wrong": 0
+   },
+   "800000": {
+    "readings": 120,
+    "wrong": 6
+   }
+  }
+ },
  "longer_interrupt": [
   {
    "pad_us": 0,

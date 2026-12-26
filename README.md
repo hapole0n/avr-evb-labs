@@ -9,9 +9,9 @@ English | [Polski](README.pl.md)
 ![ATmega32](https://img.shields.io/badge/ATmega32-16%20MHz-008080)
 ![C11](https://img.shields.io/badge/C-gnu11-808080)
 
-Three programs in C for a red board with an ATmega32: a timer, a voltage recorder and a frequency counter. We wrote them in class in autumn 2026 and ran them on the real board. Later I wrote them again as small modules, together with a simulated board on which @TESTS@ tests press the buttons, type into the terminal and read the display.
+Three programs in C for a red board with an ATmega32: a timer, a voltage recorder and a frequency counter. We wrote them in class in autumn 2026 and ran them on the real board. Later I wrote them again as small modules, together with a simulated board on which 86 tests press the buttons, type into the terminal and read the display.
 
-The simulation found a fault that nobody saw in class. Above 200 kHz our counter measured two or more periods and called them one. The new one is right up to 800 kHz.
+The simulation found a fault that nobody saw in class. Our counter was right up to 80 kHz. From 250 kHz on it took two or more periods for one, every time. The new one is right up to 650 kHz.
 
 ![The counter measures 12,345 Hz: display, terminal and input signal](docs/assets/counter.webp)
 
@@ -44,7 +44,7 @@ The new programs answer in the same words as the old ones, in Polish. A test pla
 
 | | Class version | Now |
 |---|---:|---:|
-| Highest frequency at which all ten periods were right | 200 kHz | 800 kHz |
+| Highest frequency at which all 120 measured periods were right | 80 kHz | 650 kHz |
 | Answers to 40 pasted commands | 4 | 40 |
 | Time shown after 8 s of work with 40 short pauses | 10 s | 8 s |
 | Edges counted in 1 s at 1 MHz | 1,000,000 to 1,000,001 | 1,000,000 |
@@ -54,6 +54,8 @@ The new programs answer in the same words as the old ones, in Polish. A test pla
 `python tools/measure.py` measures all of this again and writes [results.json](results.json).
 
 ![Measured period divided by the true one, from 1 kHz to 1 MHz](docs/assets/period.png)
+
+Every point is ten readings. With 120 readings the class version also missed an edge once or twice at 100, 150 and 200 kHz, the new one six times at 800 kHz.
 
 The class version starts an interrupt at every edge. The next edge has to wait until the interrupt is over, and with a short period it is overwritten by the one after it. The new version first tries a loop with the interrupts off, for at most some 40 microseconds. When two edges come in this time, the period is ready. When they do not, the period is long enough for the interrupt.
 
@@ -124,10 +126,10 @@ Only now did I compare the number with the data sheet. The chip has 32,768 bytes
 
 | Problem | Found by | Change |
 |---|---|---|
-| Class version reads two to seven periods as one above 200 kHz, one reading was even 268 s | sweep of the input in the simulator | loop for short periods, interrupt for long ones |
+| Class version takes two to seven periods for one from 250 kHz on, one reading was even 268 s | sweep of the input in the simulator | loop for short periods, interrupt for long ones |
 | Commands were lost while the board was printing, 36 of 40 | pasted text in a test | ring buffers and interrupts in both directions |
 | The 250 ms steps ran on during a pause, so 40 pauses added 2 s | test with short pauses | the milliseconds inside a step stop too |
-| 40 characters of RAM for every text of the terminal | `avr-size` | all texts stay in flash |
+| Texts of the terminal filled the RAM, project 2 used 1,222 of 2,048 bytes | `avr-size` | all texts stay in flash |
 | The simulated terminal was 17 times too slow | time between two characters | simavr 1.6 does not know that UBRRH and UCSRC share an address, `sim/evb.c` sets the speed |
 | Three edges too many in every second at 1 MHz | both versions had the same error | simavr goes on counting after the timer is stopped, `sim/evb.c` keeps the edges away |
 
@@ -169,7 +171,7 @@ firmware/logic     state machines, parsing, arithmetic, no registers, compiled f
 firmware/drivers   display, serial port, tick, converter, timer 1, EEPROM
 firmware/apps      timer.c, recorder.c, counter.c
 sim/               evb.c: the board around simavr, evbsim: Python on top of it
-tests/             @TESTS@ tests: logic against models, programs on the simulated board, class versions
+tests/             86 tests: logic against models, programs on the simulated board, class versions
 tools/             measure.py, films.py, charts.py and the drawing style
 coursework/        the files from class, unchanged
 ```
@@ -177,8 +179,8 @@ coursework/        the files from class, unchanged
 ## Limits
 
 - The new programs have not been on the real board yet.
-- simavr notices an input edge only between two instructions. Periods scatter by up to three clock ticks there, the chip stamps them exactly.
-- Above about 800 kHz the period is wrong without a warning. For such signals use F, G or H. Inputs above 1 MHz were not tested.
+- simavr notices an input edge only between two instructions. Periods scatter by up to four clock ticks there, the chip stamps them exactly.
+- Above 650 kHz a period can be wrong without a warning. For such signals use F, G or H. Inputs above 1 MHz were not tested.
 - simavr says nothing about voltages, contact bounce or a bad USB cable. The bounce in the tests is made by the test.
 - S5 sits on the signal input. When a generator is connected, do not press it.
 

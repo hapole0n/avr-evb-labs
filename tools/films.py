@@ -28,6 +28,24 @@ CYAN, ORANGE, PINK = (90, 200, 255), (255, 170, 60), (255, 120, 170)
 DIGIT_COLOURS = [GREEN, CYAN, GOLD, PINK]
 
 
+MP4: Path | None = None
+
+
+def mp4(frames: list, name: str, ms: int) -> None:
+    """H.264 without sound and metadata, when a folder for it was given."""
+    if MP4 is None:
+        return
+    MP4.mkdir(parents=True, exist_ok=True)
+    arrays = [np.asarray(f.big(2)) if isinstance(f, Screen) and not isinstance(f, ostre.Ostry) else f for f in frames]
+    h, w = arrays[0].shape[:2]
+    command = (
+        f"ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s {w}x{h} -r 1000/{ms} -i - -c:v libx264 -crf 18 -preset slow"
+    )
+    command += " -pix_fmt yuv420p -movflags +faststart -map_metadata -1 -fflags +bitexact"
+    target = str(MP4 / f"avr_{name}.mp4")
+    subprocess.run([*command.split(), target], input=b"".join(a.tobytes() for a in arrays), check=True)
+
+
 class Recording:
     """The trace of a finished run, asked for by clock cycle."""
 
@@ -158,6 +176,7 @@ def banner() -> None:
         analyser(s, Box(c.x + 2, c.y + 2, c.w - 4, c.h - 4), rec, now, 8 * MS)
         s.taskbar([("avr", "avr-evb-labs"), ("camera", "board.avi"), ("scope", "pins.vcd")], "17.12.2026", active=1)
         frames.append(s.gotowa())
+    mp4(frames, "banner", 80)
     print("banner", len(frames), ostre.zapisz(frames, ASSETS / "banner.webp", 80, quality=80))
 
 
@@ -271,6 +290,7 @@ def counter() -> None:
             active=0,
         )
         frames.append(s.gotowa())
+    mp4(frames, "counter", 100)
     print("counter", len(frames), ostre.zapisz(frames, ASSETS / "counter.webp", 100, quality=76))
 
 
@@ -304,6 +324,7 @@ def multiplex() -> None:
         analyser(s, Box(c.x + 2, c.y + 2, c.w - 4, c.h - 4), rec, now, 12 * MS)
         s.taskbar([("avr", "display"), ("scope", "pins")], f"{(now - start) / MS - 12:.1f} ms", active=0)
         frames.append(s)
+    mp4(frames, "multiplex", 83)
     print("multiplex", len(frames), film.save_gif(frames, ASSETS / "multiplex.gif", 83))
 
 
@@ -321,6 +342,11 @@ def draw_digit(s: Screen, x: int, y: int, light: np.ndarray, on: tuple, off: tup
 
 
 if __name__ == "__main__":
-    wanted = sys.argv[1:] or ["banner", "counter", "multiplex"]
+    arguments = sys.argv[1:]
+    if "--mp4" in arguments:
+        at = arguments.index("--mp4")
+        MP4 = Path(arguments[at + 1])
+        del arguments[at : at + 2]
+    wanted = arguments or ["banner", "counter", "multiplex"]
     for name in wanted:
         {"banner": banner, "counter": counter, "multiplex": multiplex}[name]()
