@@ -99,6 +99,24 @@ def sweep(path: Path) -> dict[str, list[int]]:
     return out
 
 
+def wrong_periods(path: Path, hertz: list[int], runs: int = 12) -> dict[str, dict[str, int]]:
+    """120 readings around each frequency. Wrong = at least 1.3 periods, so an edge was missed."""
+    board = ready(path, "counter")
+    board.type("T")
+    board.run(150)
+    out = {}
+    for f in hertz:
+        wrong = total = 0
+        for k in range(runs):
+            exact = f * (1 + k * 0.0013)  # a slightly different signal every time, so the phase is not always the same
+            values = periods(path, exact, board)
+            total += len(values)
+            wrong += sum(v > 1.3 * 16e6 / exact for v in values)
+        out[str(f)] = {"readings": total, "wrong": wrong}
+    board.close()
+    return out
+
+
 def gate(path: Path) -> list[int]:
     board = ready(path, "counter")
     board.type("F")
@@ -175,6 +193,11 @@ def main() -> None:
     print(results["pasted_commands"], results["forty_pauses_8_s_of_work"], flush=True)
     results["gate_1_s_at_1_mhz"] = {"class": gate(class_hex("counter")), "new": gate(new / "counter.hex")}
     results["period_ticks"] = {"class": sweep(class_hex("counter")), "new": sweep(new / "counter.hex")}
+    results["missed_edges"] = {
+        "class": wrong_periods(class_hex("counter"), [50_000, 80_000, 100_000, 150_000, 200_000, 250_000]),
+        "new": wrong_periods(new / "counter.hex", [100_000, 200_000, 500_000, 575_000, 650_000, 800_000]),
+    }
+    print(results["missed_edges"], flush=True)
     results["longer_interrupt"] = padded()
     (ROOT / "results.json").write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8", newline="\n")
 

@@ -37,7 +37,7 @@ jobs:
         run: make -C firmware
       - name: Tests on the PC and on the simulated board
         run: pytest --durations=5
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: hex
           path: firmware/build/*.hex

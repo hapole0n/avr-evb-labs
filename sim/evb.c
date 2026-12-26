@@ -196,6 +196,8 @@ void evb_eeprom(evb_t *b, int write, int address, uint8_t *data, int size) {
     }
 }
 
+int evb_ram(evb_t *b, int address) { return b->avr->data[address]; }
+
 void evb_reset(evb_t *b) { avr_reset(b->avr); }
 
 size_t evb_count(evb_t *b) { return b->count; }

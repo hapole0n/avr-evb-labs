@@ -55,6 +55,7 @@ def _load() -> ctypes.CDLL:
         "evb_adc": (None, [p, i, i]),
         "evb_generator": (None, [p, d]),
         "evb_eeprom": (None, [p, i, i, p, i]),
+        "evb_ram": (i, [p, i]),
         "evb_reset": (None, [p]),
         "evb_count": (ctypes.c_size_t, [p]),
         "evb_events": (p, [p]),
@@ -155,6 +156,10 @@ class Board:
 
     def set_eeprom(self, address: int, data: bytes) -> None:
         self.lib.evb_eeprom(self._b, 1, address, ctypes.create_string_buffer(data, len(data)), len(data))
+
+    def ram(self, address: int) -> int:
+        """One byte of the data memory, the address as avr-nm prints it (without 0x800000)."""
+        return self.lib.evb_ram(self._b, address)
 
     def reset(self) -> None:
         self.lib.evb_reset(self._b)
