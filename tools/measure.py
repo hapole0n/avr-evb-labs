@@ -21,6 +21,9 @@ from evbsim import Board  # noqa: E402
 CLASS = {"timer": "project_1_timer", "recorder": "project_2_recorder", "counter": "project_3_counter"}
 READY = {"timer": "do przodu\n", "recorder": "rejestrator\n", "counter": "oczekuje na instrukcje.\n"}
 FLASH, RAM = 32768, 2048
+# A hex file does not hold the RAM. These come from avr-size of the ELF files that AVR Studio wrote in class. They are
+# not in the repository, because they contain folders of the computer there.
+CLASS_RAM = {"timer": 789, "recorder": 1222, "counter": 85}
 FLAGS = ["-mmcu=atmega32", "-Os", "-std=gnu99", "-funsigned-char", "-funsigned-bitfields", "-fpack-struct"]
 FLAGS += ["-fshort-enums", "-w"]
 PADS = [0, 100, 250, 500, 750, 900, 950, 1000, 1200, 1500, 2000]
@@ -42,7 +45,14 @@ def ready(path: Path, app: str, trace: bool = False) -> Board:
 
 
 def class_hex(app: str) -> Path:
-    return ROOT / "coursework" / CLASS[app] / "final.hex"
+    """The file that AVR Studio built on the computer in class."""
+    return ROOT / "coursework" / CLASS[app] / "final_avr_studio.hex"
+
+
+def hex_flash(path: Path) -> int:
+    """Bytes of program in an Intel hex file."""
+    records = [bytes.fromhex(line[1:]) for line in path.read_text().split() if line.startswith(":")]
+    return sum(r[0] for r in records if r[3] == 0)
 
 
 def size(elf: Path) -> dict[str, int]:
@@ -57,7 +67,13 @@ def sizes(new: Path) -> dict:
         subprocess.run(["avr-gcc", *FLAGS, str(source), "-o", str(elf)], check=True)
         out[f"{source.parent.name}/{source.stem}"] = size(elf)
     elf.unlink()
-    return {"class": out, "new": {app: size(new / f"{app}.elf") for app in CLASS}, "chip": {"flash": FLASH, "ram": RAM}}
+    built = {app: {"flash": hex_flash(class_hex(app)), "ram": CLASS_RAM[app]} for app in CLASS}
+    return {
+        "class_sources": out,
+        "class_built": built,
+        "new": {app: size(new / f"{app}.elf") for app in CLASS},
+        "chip": {"flash": FLASH, "ram": RAM},
+    }
 
 
 def tick(board: Board, ms: float = 1000) -> dict[str, float]:
@@ -189,12 +205,15 @@ def main() -> None:
     }
     print(json.dumps(results, indent=1), flush=True)
     results["pasted_commands"] = {"class": paste(class_hex("timer")), "new": paste(new / "timer.hex")}
+    results["pasted_commands_new"] = {str(n): paste(new / "timer.hex", ("1234" * 50)[:n]) for n in (60, 100, 200)}
     results["forty_pauses_8_s_of_work"] = {"class": pauses(class_hex("timer")), "new": pauses(new / "timer.hex")}
     print(results["pasted_commands"], results["forty_pauses_8_s_of_work"], flush=True)
     results["gate_1_s_at_1_mhz"] = {"class": gate(class_hex("counter")), "new": gate(new / "counter.hex")}
     results["period_ticks"] = {"class": sweep(class_hex("counter")), "new": sweep(new / "counter.hex")}
     results["missed_edges"] = {
-        "class": wrong_periods(class_hex("counter"), [50_000, 80_000, 100_000, 150_000, 200_000, 250_000]),
+        "class": wrong_periods(
+            class_hex("counter"), [50_000, 80_000, 100_000, 150_000, 200_000, 250_000, 300_000, 400_000]
+        ),
         "new": wrong_periods(new / "counter.hex", [100_000, 200_000, 500_000, 575_000, 650_000, 800_000]),
     }
     print(results["missed_edges"], flush=True)

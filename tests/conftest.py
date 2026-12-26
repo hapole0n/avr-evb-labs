@@ -25,11 +25,13 @@ def firmware() -> Path:
 
 @pytest.fixture
 def start(firmware):
-    """start("timer") gives the new program, start("timer", "class") the hex file that ran on the real board."""
+    """start("timer") gives the new program, start("timer", "class") the hex file that was built in class."""
     boards = []
 
     def make(app: str, which: str = "new", trace: bool = False, eeprom: bytes = b"") -> Board:
-        path = firmware / f"{app}.hex" if which == "new" else ROOT / "coursework" / FOLDERS[app] / "final.hex"
+        path = (
+            firmware / f"{app}.hex" if which == "new" else ROOT / "coursework" / FOLDERS[app] / "final_avr_studio.hex"
+        )
         board = Board(path, trace)
         if eeprom:
             board.set_eeprom(0, eeprom)
