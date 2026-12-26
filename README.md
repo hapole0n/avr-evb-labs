@@ -9,9 +9,9 @@ English | [Polski](README.pl.md)
 ![ATmega32](https://img.shields.io/badge/ATmega32-16%20MHz-008080)
 ![C11](https://img.shields.io/badge/C-gnu11-808080)
 
-Three programs in C for a red board with an ATmega32: a timer, a voltage recorder and a frequency counter. We wrote them in class in autumn 2026 and ran them on the real board. Later I wrote them again as small modules, together with a simulated board on which 86 tests press the buttons, type into the terminal and read the display.
+Three programs in C for a red board with an ATmega32: a timer, a voltage recorder and a frequency counter. They are three projects of our group from autumn 2026 and ran on the real board in class. Later they were written again as small modules, together with 86 tests and a simulated board, on which the tests press the buttons, type into the terminal and read the display.
 
-The simulation found a fault that nobody saw in class. Our counter was right up to 80 kHz. From 250 kHz on it took two or more periods for one, every time. The new one is right up to 650 kHz.
+The simulation found a fault that nobody noticed in class. When our counter measured a period, every reading was right up to 50 kHz. Between 80 and 200 kHz about one reading in 120 was wrong, and from 300 kHz on all of them: the counter took two or more periods for one. The new version is right up to 650 kHz.
 
 ![The counter measures 12,345 Hz: display, terminal and input signal](docs/assets/counter.webp)
 
@@ -25,10 +25,10 @@ This is project 1 in class on 17 December 2026. The terminal says `S1 - Pauza, c
 
 | | Real board, in class | Simulator, now |
 |---|---|---|
-| Class versions in `coursework/` | yes, all three projects | yes, the same hex files |
+| Class versions in `coursework/` | yes, all three projects | yes, the hex files that AVR Studio built in class on 17 December |
 | New programs in `firmware/` | **no** | yes, all tests |
 
-On the board we checked the functions one by one and wrote down no measured values. Every number below comes from the simulator.
+On the board we checked the functions one by one. Measured values and the name of the loaded file were not written down. Every number below comes from the simulator.
 
 ## The three programs
 
@@ -44,18 +44,18 @@ The new programs answer in the same words as the old ones, in Polish. A test pla
 
 | | Class version | Now |
 |---|---:|---:|
-| Highest frequency at which all 120 measured periods were right | 80 kHz | 650 kHz |
+| Highest tested frequency at which all 120 periods were right | 50 kHz | 650 kHz |
 | Answers to 40 pasted commands | 4 | 40 |
 | Time shown after 8 s of work with 40 short pauses | 10 s | 8 s |
 | Edges counted in 1 s at 1 MHz | 1,000,000 to 1,000,001 | 1,000,000 |
-| RAM of timer, recorder, counter (of 2,048 bytes) | 771, 1,222, 85 | 186, 219, 183 |
-| Flash of timer, recorder, counter (of 32,768 bytes) | 4,582, 5,662, 5,474 | 3,098, 4,206, 5,168 |
+| RAM of timer, recorder, counter (of 2,048 bytes) | 789, 1,222, 85 | 186, 219, 183 |
+| Flash of timer, recorder, counter (of 32,768 bytes) | 4,780, 5,944, 5,584 | 3,098, 4,206, 5,168 |
 
 `python tools/measure.py` measures all of this again and writes [results.json](results.json).
 
 ![Measured period divided by the true one, from 1 kHz to 1 MHz](docs/assets/period.png)
 
-Every point is ten readings. With 120 readings the class version also missed an edge once or twice at 100, 150 and 200 kHz, the new one six times at 800 kHz.
+Every point is ten readings. In a longer run with 120 readings per frequency the class version had none wrong at 50 kHz, one each at 80, 100, 150 and 200 kHz, 73 at 250 kHz and all 120 at 300 and 400 kHz. The new version had none wrong up to 650 kHz and six at 800 kHz.
 
 The class version starts an interrupt at every edge. The next edge has to wait until the interrupt is over, and with a short period it is overwritten by the one after it. The new version first tries a loop with the interrupts off, for at most some 40 microseconds. When two edges come in this time, the period is ready. When they do not, the period is long enough for the interrupt.
 
@@ -71,7 +71,7 @@ If the main program did this, it would have to come back every millisecond. But 
 
 The interrupt of the counter takes 142 of the 16,000 cycles of a millisecond, 0.89 percent of the time. All digits go dark before the segments change. Without these 13 cycles the old digit would show the pattern of the new one for a moment.
 
-What if the interrupt is too long? I put a delay into it and measured:
+A longer interrupt leaves less time for the program. Measured with a delay put into it:
 
 ![Time left for the program and refresh of the display against the length of the interrupt](docs/assets/longer_interrupt.png)
 
@@ -116,17 +116,17 @@ stateDiagram-v2
 
 ## The message about the memory
 
-On 17 December AVR Studio refused the first complete version of project 3: "The contents of the objectfile exceeds the maximum program memory of the device". We replaced `sprintf` with a small function, moved all texts to flash and got from 8,286 to 5,474 bytes and from 792 to 85 bytes of RAM. That version went to the board and worked.
+On 17 December AVR Studio refused the first complete version of project 3: "The contents of the objectfile exceeds the maximum program memory of the device". The next version has a small function in place of `sprintf` and all texts in flash. Built with avr-gcc 7.3.0 it went from 8,286 to 5,474 bytes and from 792 to 85 bytes of RAM. AVR Studio in class made 5,584 bytes of the same source. That version worked on the board.
 
 ![Flash and RAM of all versions](docs/assets/memory.png)
 
-Only now did I compare the number with the data sheet. The chip has 32,768 bytes, so 8,286 fill a quarter of it and the size was not the reason. The program was 94 bytes above 8,192, which looks like a tool set to a smaller chip, but I have no proof of that.
+The size does not explain the message. The chip has 32,768 bytes, and 8,286 fill a quarter of it. Built with avr-gcc 7.3.0 the program is 94 bytes above 8,192, which looks like a tool set to a smaller chip, but there is no proof of that.
 
 ## What went wrong and what I changed
 
 | Problem | Found by | Change |
 |---|---|---|
-| Class version takes two to seven periods for one from 250 kHz on, one reading was even 268 s | sweep of the input in the simulator | loop for short periods, interrupt for long ones |
+| Class version takes two to nine periods for one, from 300 kHz on in every reading | sweep of the input in the simulator | loop for short periods, interrupt for long ones |
 | Commands were lost while the board was printing, 36 of 40 | pasted text in a test | ring buffers and interrupts in both directions |
 | The 250 ms steps ran on during a pause, so 40 pauses added 2 s | test with short pauses | the milliseconds inside a step stop too |
 | Texts of the terminal filled the RAM, project 2 used 1,222 of 2,048 bytes | `avr-size` | all texts stay in flash |
@@ -158,11 +158,11 @@ board.type("F")  # frequency, gate of 1 s
 board.run(200)  # milliseconds
 print(board.display())  # C-01
 board.type("S")
-board.wait_for("Srednia")
+board.wait_for("Pomiar zakonczony")
 print(board.text)
 ```
 
-On a real board: `make -C firmware flash APP=counter PROGRAMMER=usbasp`. I have not tried this command, in class we used a bootloader and the program AND-Load.
+On a real board: `make -C firmware flash APP=counter PROGRAMMER=usbasp`. This command has not been tried, in class we used a bootloader and the program AND-Load.
 
 ## Structure
 
@@ -181,6 +181,8 @@ coursework/        the files from class, unchanged
 - The new programs have not been on the real board yet.
 - simavr notices an input edge only between two instructions. Periods scatter by up to four clock ticks there, the chip stamps them exactly.
 - Above 650 kHz a period can be wrong without a warning. For such signals use F, G or H. Inputs above 1 MHz were not tested.
+- A signal slower than 0.2 Hz can be reported as missing, because the counter waits 10 s for two edges and then gives up.
+- The buffer of the serial port has 64 places. When more than about 60 characters are pasted at once, the rest can be lost.
 - simavr says nothing about voltages, contact bounce or a bad USB cable. The bounce in the tests is made by the test.
 - S5 sits on the signal input. When a generator is connected, do not press it.
 
@@ -188,11 +190,11 @@ coursework/        the files from class, unchanged
 
 Course Intelligent Transducers, master's degree, Lublin University of Technology, autumn 2026. Team: Oleh Kropyva, Illia Lipsha, Ihor Paukov. The new firmware, the simulated board and the tests are from December 2026.
 
-The files in `coursework/` were put into git in December 2026, each commit carries the date of its file or photo. The dates of three intermediate versions (5 and 12 November, 10 December) come from their names, because copying had changed the time of the files; their hour is the hour of the class. Everything else carries the day on which it was written.
+The files in `coursework/` were put into git in December 2026, each commit carries the date of its file. The dates of three intermediate versions (5 and 12 November, 10 December) come from their names, because copying had changed the time of the files; their hour is the hour of the class. The photos in `docs/photos` were added in December 2026 too, and a mark on the computer is blurred there. Everything else carries the day on which it was written.
 
-`avr-gcc` 7.3.0 builds six of the hex files again from their sources, byte for byte, and a test checks it. The three files `final_avr_studio.hex` were built in class with another version of the compiler.
+`avr-gcc` 7.3.0 builds six of the hex files again from their sources, byte for byte, and a test checks it. The three files `final_avr_studio.hex` were built in class with another version of the compiler, all numbers of the class version are measured on them.
 
-[MIT](LICENSE) for my code. Short pieces marked `[szablon]` in `coursework/` come from the skeleton given in the course and are not covered by it. The instructions of the course are not in this repository. Fonts in `tools/style/fonts`: SIL Open Font License.
+[MIT](LICENSE) for the code. Short pieces marked `[szablon]` in `coursework/` come from the skeleton given in the course and are not covered by it. The instructions of the course are not in this repository. Fonts in `tools/style/fonts`: SIL Open Font License.
 
 Films in full quality are in the [release](https://github.com/hapole0n/avr-evb-labs/releases).
 

@@ -9,9 +9,9 @@
 ![ATmega32](https://img.shields.io/badge/ATmega32-16%20MHz-008080)
 ![C11](https://img.shields.io/badge/C-gnu11-808080)
 
-Trzy programy w C na czerwoną płytkę z ATmega32: timer, rejestrator napięcia i częstościomierz. Napisaliśmy je na zajęciach jesienią 2026 i uruchomiliśmy na prawdziwej płytce. Później napisałem je od nowa jako małe moduły i dołożyłem symulowaną płytkę, na której 86 testów wciska przyciski, pisze w terminalu i odczytuje wyświetlacz.
+Trzy programy w C na czerwoną płytkę z ATmega32: timer, rejestrator napięcia i częstościomierz. To trzy zadania naszej grupy z jesieni 2026, które na zajęciach działały na prawdziwej płytce. Później powstała ich nowa wersja z małych modułów, 86 testów i symulowana płytka, na której testy wciskają przyciski, piszą w terminalu i odczytują wyświetlacz.
 
-W symulacji wyszedł błąd, którego na zajęciach nikt nie zauważył. Nasz licznik mierzył okres poprawnie do 80 kHz, a od 250 kHz za każdym razem brał dwa okresy albo więcej za jeden. Nowy mierzy poprawnie do 650 kHz.
+W symulacji wyszedł błąd, którego na zajęciach nikt nie zauważył. Nasz licznik mierzył okres bez pomyłki do 50 kHz. Między 80 a 200 kHz mylił się mniej więcej raz na 120 odczytów, a od 300 kHz za każdym razem, bo brał dwa okresy albo więcej za jeden. Nowa wersja mierzy poprawnie do 650 kHz.
 
 ![Licznik mierzy 12 345 Hz: wyświetlacz, terminal i sygnał na wejściu](docs/assets/counter.webp)
 
@@ -25,10 +25,10 @@ To zadanie 1 na zajęciach 17 grudnia 2026. W terminalu widać `S1 - Pauza, czas
 
 | | Prawdziwa płytka, na zajęciach | Symulator, teraz |
 |---|---|---|
-| Wersje z zajęć w `coursework/` | tak, wszystkie trzy zadania | tak, te same pliki hex |
+| Wersje z zajęć w `coursework/` | tak, wszystkie trzy zadania | tak, pliki hex zbudowane na zajęciach w AVR Studio 17 grudnia |
 | Nowe programy w `firmware/` | **nie** | tak, wszystkie testy |
 
-Na płytce sprawdzaliśmy kolejno funkcje programów i nie zapisywaliśmy zmierzonych wartości. Wszystkie liczby poniżej pochodzą z symulatora.
+Na płytce sprawdzaliśmy kolejno funkcje programów. Zmierzonych wartości ani nazwy wgranego pliku nikt nie zapisał. Wszystkie liczby poniżej pochodzą z symulatora.
 
 ## Trzy programy
 
@@ -44,18 +44,18 @@ Nowe programy odpowiadają tymi samymi słowami co stare. Test odtwarza jeden sc
 
 | | Wersja z zajęć | Teraz |
 |---|---:|---:|
-| Najwyższa częstotliwość, przy której wszystkie 120 okresów wyszło dobrze | 80 kHz | 650 kHz |
+| Najwyższa sprawdzona częstotliwość, przy której wszystkie 120 okresów wyszło dobrze | 50 kHz | 650 kHz |
 | Odpowiedzi na 40 wklejonych poleceń | 4 | 40 |
 | Czas pokazany po 8 s pracy z 40 krótkimi pauzami | 10 s | 8 s |
 | Zbocza policzone w 1 s przy 1 MHz | 1 000 000 do 1 000 001 | 1 000 000 |
-| RAM timera, rejestratora i licznika (z 2048 bajtów) | 771, 1222, 85 | 186, 219, 183 |
-| Flash timera, rejestratora i licznika (z 32 768 bajtów) | 4582, 5662, 5474 | 3098, 4206, 5168 |
+| RAM timera, rejestratora i licznika (z 2048 bajtów) | 789, 1222, 85 | 186, 219, 183 |
+| Flash timera, rejestratora i licznika (z 32 768 bajtów) | 4780, 5944, 5584 | 3098, 4206, 5168 |
 
 `python tools/measure.py` mierzy to wszystko od nowa i zapisuje [results.json](results.json).
 
 ![Zmierzony okres podzielony przez prawdziwy, od 1 kHz do 1 MHz](docs/assets/period.png)
 
-Każdy punkt to dziesięć odczytów. Przy 120 odczytach wersja z zajęć zgubiła też jedno lub dwa zbocza przy 100, 150 i 200 kHz, a nowa sześć przy 800 kHz.
+Każdy punkt to dziesięć odczytów. W dłuższym pomiarze, po 120 odczytów na częstotliwość, wersja z zajęć nie pomyliła się ani razu przy 50 kHz, po jednym razie przy 80, 100, 150 i 200 kHz, 73 razy przy 250 kHz i za każdym razem przy 300 i 400 kHz. Nowa nie pomyliła się ani razu do 650 kHz, a przy 800 kHz sześć razy.
 
 Wersja z zajęć uruchamia przerwanie przy każdym zboczu. Następne zbocze czeka, aż przerwanie się skończy, a przy krótkim okresie zdąży je nadpisać kolejne. Nowa wersja najpierw próbuje złapać oba zbocza w pętli przy wyłączonych przerwaniach, co trwa najwyżej około 40 mikrosekund. Jeśli zbocza przyjdą w tym czasie, okres jest gotowy. Jeśli nie przyjdą, okres jest na tyle długi, że wystarczy przerwanie.
 
@@ -71,7 +71,7 @@ Gdyby robił to program główny, musiałby wracać do wyświetlacza co miliseku
 
 Przerwanie licznika zajmuje 142 z 16 000 taktów milisekundy, czyli 0,89 procent czasu. Zanim zmienią się segmenty, gasną wszystkie cyfry. Bez tych 13 taktów poprzednia cyfra pokazałaby na chwilę wzór następnej.
 
-A co, jeśli przerwanie trwa za długo? Wstawiłem do niego opóźnienie i zmierzyłem:
+Im dłuższe przerwanie, tym mniej czasu zostaje dla programu. Tak wypadł pomiar z opóźnieniem wstawionym do przerwania:
 
 ![Czas, który zostaje dla programu, i odświeżanie wyświetlacza w zależności od długości przerwania](docs/assets/longer_interrupt.png)
 
@@ -116,17 +116,17 @@ stateDiagram-v2
 
 ## Komunikat o pamięci
 
-17 grudnia AVR Studio nie przyjęło pierwszej pełnej wersji zadania 3: "The contents of the objectfile exceeds the maximum program memory of the device". Zamiast `sprintf` napisaliśmy małą funkcję, wszystkie teksty przenieśliśmy do pamięci flash i program zmalał z 8286 do 5474 bajtów, a RAM z 792 do 85 bajtów. Ta wersja trafiła na płytkę i działała.
+17 grudnia AVR Studio nie przyjęło pierwszej pełnej wersji zadania 3: "The contents of the objectfile exceeds the maximum program memory of the device". W następnej wersji zamiast `sprintf` jest mała funkcja, a wszystkie teksty leżą w pamięci flash. Po kompilacji w avr-gcc 7.3.0 program zmalał z 8286 do 5474 bajtów, a RAM z 792 do 85 bajtów. AVR Studio na zajęciach zrobiło z tego samego źródła 5584 bajty. Ta wersja działała na płytce.
 
 ![Flash i RAM wszystkich wersji](docs/assets/memory.png)
 
-Dopiero teraz porównałem tę liczbę z dokumentacją. Układ ma 32 768 bajtów, więc 8286 zajmuje jedną czwartą i to nie rozmiar był przyczyną. Program był o 94 bajty większy niż 8192, co wygląda na narzędzie ustawione na mniejszy układ, ale dowodu na to nie mam.
+Rozmiar nie tłumaczy tego komunikatu. Układ ma 32 768 bajtów, a 8286 zajmuje jedną czwartą. Po kompilacji w avr-gcc 7.3.0 program jest o 94 bajty większy niż 8192, co wygląda na narzędzie ustawione na mniejszy układ, ale dowodu na to nie ma.
 
 ## Co poszło nie tak i co zmieniłem
 
 | Problem | Jak wyszedł | Zmiana |
 |---|---|---|
-| Wersja z zajęć od 250 kHz bierze od dwóch do siedmiu okresów za jeden, jeden odczyt wyniósł nawet 268 s | przegląd częstotliwości w symulatorze | pętla dla krótkich okresów, przerwanie dla długich |
+| Wersja z zajęć bierze od dwóch do dziewięciu okresów za jeden, od 300 kHz w każdym odczycie | przegląd częstotliwości w symulatorze | pętla dla krótkich okresów, przerwanie dla długich |
 | Polecenia ginęły, gdy płytka wysyłała tekst, 36 z 40 | test z wklejonym tekstem | bufory i przerwania w obu kierunkach |
 | Kroki po 250 ms biegły dalej podczas pauzy, więc 40 pauz dodało 2 s | test z krótkimi pauzami | milisekundy wewnątrz kroku też stają |
 | Teksty terminala zapełniały RAM, zadanie 2 zajmowało 1222 z 2048 bajtów | `avr-size` | wszystkie teksty zostają w pamięci flash |
@@ -158,11 +158,11 @@ board.type("F")  # częstotliwość, bramka 1 s
 board.run(200)  # milisekundy
 print(board.display())  # C-01
 board.type("S")
-board.wait_for("Srednia")
+board.wait_for("Pomiar zakonczony")
 print(board.text)
 ```
 
-Na prawdziwej płytce: `make -C firmware flash APP=counter PROGRAMMER=usbasp`. Tego polecenia nie sprawdziłem, na zajęciach używaliśmy bootloadera i programu AND-Load.
+Na prawdziwej płytce: `make -C firmware flash APP=counter PROGRAMMER=usbasp`. Tego polecenia nikt jeszcze nie sprawdził, na zajęciach używaliśmy bootloadera i programu AND-Load.
 
 ## Struktura
 
@@ -180,7 +180,9 @@ coursework/        pliki z zajęć, bez zmian
 
 - Nowe programy nie były jeszcze na prawdziwej płytce.
 - simavr zauważa zbocze dopiero między dwiema instrukcjami. Okresy różnią się tam o najwyżej cztery takty zegara, a prawdziwy układ zapisuje je dokładnie.
-- Powyżej 650 kHz okres może być błędny bez ostrzeżenia. Do takich sygnałów służą F, G i H. Sygnałów powyżej 1 MHz nie sprawdzałem.
+- Powyżej 650 kHz okres może być błędny bez ostrzeżenia. Do takich sygnałów służą F, G i H. Sygnałów powyżej 1 MHz nie sprawdzono.
+- Przy sygnale wolniejszym niż 0,2 Hz może pojawić się komunikat o braku sygnału, bo licznik czeka na dwa zbocza tylko przez 10 s.
+- Bufor portu szeregowego ma 64 miejsca. Gdy wkleić naraz więcej niż około 60 znaków, reszta może zginąć.
 - simavr nic nie mówi o napięciach, drganiach styków ani o złym kablu USB. Drgania w testach robi sam test.
 - S5 jest na linii wejścia sygnału. Przy podłączonym generatorze nie wolno go wciskać.
 
@@ -188,11 +190,11 @@ coursework/        pliki z zajęć, bez zmian
 
 Przedmiot Przetworniki inteligentne, studia magisterskie, Politechnika Lubelska, jesień 2026. Zespół: Oleh Kropyva, Illia Lipsha, Ihor Paukov. Nowe programy, symulowana płytka i testy powstały w grudniu 2026.
 
-Pliki w `coursework/` trafiły do gita w grudniu 2026, a każdy commit ma datę swojego pliku albo zdjęcia. Daty trzech wersji pośrednich (5 i 12 listopada, 10 grudnia) pochodzą z nazw plików, bo kopiowanie zmieniło ich czas, a godzina jest godziną zajęć. Wszystko inne ma datę dnia, w którym powstało.
+Pliki w `coursework/` trafiły do gita w grudniu 2026, a każdy commit ma datę swojego pliku. Daty trzech wersji pośrednich (5 i 12 listopada, 10 grudnia) pochodzą z nazw plików, bo kopiowanie zmieniło ich czas, a godzina jest godziną zajęć. Zdjęcia w `docs/photos` też dołączono w grudniu 2026, a napis na komputerze jest na nich zamazany. Wszystko inne ma datę dnia, w którym powstało.
 
-`avr-gcc` 7.3.0 buduje sześć plików hex ze źródeł na nowo, bajt w bajt, i sprawdza to test. Trzy pliki `final_avr_studio.hex` powstały na zajęciach w innej wersji kompilatora.
+`avr-gcc` 7.3.0 buduje sześć plików hex ze źródeł na nowo, bajt w bajt, i sprawdza to test. Trzy pliki `final_avr_studio.hex` powstały na zajęciach w innej wersji kompilatora i to na nich zmierzono wszystkie liczby wersji z zajęć.
 
-Mój kod jest na licencji [MIT](LICENSE). Krótkie fragmenty oznaczone `[szablon]` w `coursework/` pochodzą ze szkieletu z zajęć i licencja ich nie obejmuje. Instrukcji do zajęć w tym repozytorium nie ma. Czcionki w `tools/style/fonts`: SIL Open Font License.
+Kod jest na licencji [MIT](LICENSE). Krótkie fragmenty oznaczone `[szablon]` w `coursework/` pochodzą ze szkieletu z zajęć i licencja ich nie obejmuje. Instrukcji do zajęć w tym repozytorium nie ma. Czcionki w `tools/style/fonts`: SIL Open Font License.
 
 Filmy w pełnej jakości są w [wydaniu](https://github.com/hapole0n/avr-evb-labs/releases).
 
