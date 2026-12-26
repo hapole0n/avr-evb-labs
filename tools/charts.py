@@ -113,32 +113,27 @@ def period() -> None:
     ):
         for f, values in RESULTS["period_ticks"][which].items():
             true = 16e6 / int(f)
-            ratio = np.clip([v / true for v in values], 0, 7.4)
+            ratio = [v / true for v in values]
             ax.plot([int(f) / 1000 * shift] * len(ratio), ratio, marker, color=colour, ms=6, mfc="none", mew=1.4,
                     label=label if f == "1000" else None)  # fmt: skip
     ax.axhline(1, color=GRAY, lw=1)
-    ax.set(xscale="log", xlabel="signal on the input, kHz", ylabel="measured period / true period", ylim=(0, 7.6))
+    ax.set(xscale="log", xlabel="signal on the input, kHz", ylabel="measured period / true period", ylim=(0, 9.6))
     ax.set_xticks([1, 10, 50, 100, 250, 500, 1000], ["1", "10", "50", "100", "250", "500", "1000"])
     ax.minorticks_off()
     ax.legend(loc="upper left")
     ax.text(1.05, 3.4, "1 = right, 2 = every second edge was missed")
-    okno(
-        fig,
-        ASSETS / "period.png",
-        "period_sweep.csv",
-        "chart",
-        ["10 readings per point", "one reading of the class version lies far above: 268 s"],
-    )
+    status = ["10 readings per point", "class: the hex file that AVR Studio built in class"]
+    okno(fig, ASSETS / "period.png", "period_sweep.csv", "chart", status)
 
 
 def memory() -> None:
     sizes = RESULTS["sizes"]
-    old, new = sizes["class"], sizes["new"]
+    old, built, new = sizes["class_sources"], sizes["class_built"], sizes["new"]
     rows = [
-        ("timer, class", old["project_1_timer/final"], RED), ("timer, now", new["timer"], NAVY),
-        ("recorder, class", old["project_2_recorder/final"], RED), ("recorder, now", new["recorder"], NAVY),
+        ("timer, class", built["timer"], RED), ("timer, now", new["timer"], NAVY),
+        ("recorder, class", built["recorder"], RED), ("recorder, now", new["recorder"], NAVY),
         ("counter, first version", old["project_3_counter/stage2_2026-12-17"], GOLD),
-        ("counter, class", old["project_3_counter/final"], RED), ("counter, now", new["counter"], NAVY),
+        ("counter, class", built["counter"], RED), ("counter, now", new["counter"], NAVY),
     ]  # fmt: skip
     fig, axes = plt.subplots(1, 2, figsize=(9.2, 3.5), sharey=True, width_ratios=[1.6, 1])
     for ax, kind, total in zip(axes, ("flash", "ram"), (32768, 2048), strict=True):
@@ -169,14 +164,17 @@ def memory() -> None:
         ASSETS / "memory.png",
         "avr-size",
         "chart",
-        ["avr-gcc 7.3.0, -Os", "the axis is the whole memory of the ATmega32"],
+        [
+            "class: built by AVR Studio in class, the others: avr-gcc 7.3.0",
+            "the axis is the whole memory of the ATmega32",
+        ],
     )
 
 
 def photos() -> None:
     """Photos from class in windows."""
     s = ostre.Ostry(840, 420)
-    im = Image.open(ROOT / "coursework" / "photos" / "board_and_terminal_2026-12-17.webp")
+    im = Image.open(ROOT / "docs" / "photos" / "board_and_terminal_2026-12-17.webp")
     c = s.window(8, 8, 330, 404, "in_class.jpg", "camera_photo", status=["17.12.2026", "S1 - Pauza, czas: 0min 36sek"])
     s.foto(Box(c.x + 1, c.y + 1, c.w - 2, c.h - 2), ostre.kadr(im, c.w - 2, c.h - 2, 0.42, 0.75, 1.0))
     c = s.window(
