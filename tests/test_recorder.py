@@ -43,10 +43,10 @@ def test_whole_recording(start):
     b.type("B\rB\r")  # typing during the recording changes nothing
     b.wait_for("koniec rejestracji (liczba pomiarow: 12)", 40_000)
     b.run(300)
-    rows = samples(b.text)
+    rows = samples(b.text)  # simavr rounds down to a step of the converter, the program does it again
     assert [r[0] for r in rows] == list(range(1, 13))
     assert [r[2] for r in rows] == [0, 1, 3, 1] * 3
-    assert all(abs(u * 1000 - volts[c]) <= 6 for _, _, c, u, _ in rows)  # one step is 4.9 mV, rounded down
+    assert all(abs(u * 1000 - volts[c]) <= 10 for _, _, c, u, _ in rows)  # two steps of 4.9 mV
     assert [t for *_, t in rows] == [i * 2.0 for i in range(12)]  # printing does not shift the samples
     assert b.display() == "----"
     assert b.text.count("odebrano B") == 1

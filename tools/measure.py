@@ -1,6 +1,6 @@
 """Measures every number of the README on the simulated board and writes results.json (about three minutes).
 
-    python tools/measure.py
+python tools/measure.py
 """
 
 from __future__ import annotations
@@ -164,7 +164,9 @@ def main() -> None:
     new = build()
     results = {"clock_hz": 16_000_000, "sizes": sizes(new)}
     results["tick_interrupt_cycles"] = {
-        which: {app: tick(ready(class_hex(app) if which == "class" else new / f"{app}.hex", app, True)) for app in CLASS}
+        which: {
+            app: tick(ready(class_hex(app) if which == "class" else new / f"{app}.hex", app, True)) for app in CLASS
+        }
         for which in ("class", "new")
     }
     print(json.dumps(results, indent=1), flush=True)

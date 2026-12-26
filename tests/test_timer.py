@@ -56,6 +56,22 @@ def test_twenty_pauses_lose_no_time(start):
     assert running_seconds(b.text) == 8
 
 
+def test_class_version_counts_pauses(start):
+    """There the 250 ms steps run on during a pause: 0.2 s of work and 0.05 s of pause make a full step."""
+    shown = {}
+    for which in ("class", "new"):
+        b = start("timer", which)
+        b.type("s")
+        for _ in range(20):
+            b.run(200 - 1.04)
+            b.type("s")
+            b.run(50 - 1.04)
+            b.type("s")
+        b.run(100)
+        shown[which] = running_seconds(b.text)
+    assert shown == {"class": 5, "new": 4}
+
+
 def test_bouncing_contact_is_one_press(start):
     b = start("timer")
     n = len(b.text)
@@ -82,15 +98,15 @@ def test_end_signals(start):
     assert all(abs(b - a - 16_000_000) < 200_000 for a, b in zip(changes, changes[1:], strict=False))
 
 
-def test_typing_during_the_start_messages_is_kept(start):
-    """The class version reads the port only between its messages and loses most of a pasted line."""
-    kept = {}
+def test_pasted_commands_are_kept(start):
+    """Twenty commands at full speed. The class version prints while they arrive and loses most of them."""
+    answered = {}
     for which in ("class", "new"):
         b = start("timer", which)
         n = len(b.text)
-        b.type("4321")
-        b.run(1500)
-        kept[which] = b.text[n:].count("wybrano")
-        assert b.dropped == 4 - kept[which]
-    assert kept["new"] == 4
-    assert kept["class"] <= 4
+        b.type("4321" * 5)
+        b.run(2500)
+        answered[which] = b.text[n:].count("wybrano")
+        assert b.dropped == 20 - answered[which]
+    assert answered["new"] == 20
+    assert answered["class"] < 10
