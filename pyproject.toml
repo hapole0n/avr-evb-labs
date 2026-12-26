@@ -1,0 +1,31 @@
+[project]
+name = "avr-evb-labs"
+version = "1.0.0"
+description = "Three programs for an ATmega32 board, tested on a simulated board"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Oleh Kropyva", email = "github@kropyva.com" }]
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9"]
+assets = ["pillow>=11", "matplotlib>=3.10"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["evbsim"]
+package-dir = { "" = "sim" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["sim"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["tools/style"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
