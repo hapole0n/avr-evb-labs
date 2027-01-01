@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0, December 2026
+## 1.0.0, January 2027
 
 - Timer, voltage recorder and counter for the EvB 4.3 board in a new version: logic without registers, drivers, small applications.
 - The board in simavr with buttons, terminal, analogue inputs, signal generator and a trace of the pins, usable from Python.
